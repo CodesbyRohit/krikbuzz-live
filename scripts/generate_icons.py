@@ -45,13 +45,16 @@ def render_icon(size: int, *, maskable: bool = False) -> Image.Image:
         sd.line([(cx - int(r * 0.34), y - tick_w), (cx - int(r * 0.02), y + tick_w)], fill=(255, 255, 255, 230), width=tick_w)
         sd.line([(cx + int(r * 0.02), y - tick_w), (cx + int(r * 0.34), y + tick_w)], fill=(200, 250, 117, 240), width=tick_w)
 
-    # Rotate seam and composite clipped to circle
+    # Rotate seam and alpha-composite cleanly clipped to circle
     rot = seam_layer.rotate(-28, resample=Image.Resampling.BICUBIC)
     mask = Image.new("L", (S, S), 0)
     md = ImageDraw.Draw(mask)
     inset = max(4, S // 38)
     md.ellipse([pad + inset, pad + inset, S - pad - inset, S - pad - inset], fill=255)
-    img.paste(rot, (0, 0), mask)
+    from PIL import ImageChops
+    clipped_alpha = ImageChops.multiply(rot.split()[3], mask)
+    rot.putalpha(clipped_alpha)
+    img.alpha_composite(rot)
 
     # Live pulse dot accent in top-right
     dot_r = int(S * (0.075 if maskable else 0.095))
