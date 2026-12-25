@@ -8,8 +8,9 @@ import logging
 import os
 import random
 import time
+from collections import deque
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Deque, Dict, List, Optional, Set, Tuple
 
 from aiohttp import web
 
@@ -100,6 +101,9 @@ class KrikbuzzRuntime:
         self.next_ball_eta_ts: Optional[float] = None
         self.rng = random.Random()
         self._sim_lock = asyncio.Lock()
+        self._commentary_queue: Deque[Tuple[str, Dict[str, Any], float]] = deque()
+        self._commentary_queued_keys: Set[Tuple[str, int]] = set()
+        self._commentary_wake = asyncio.Event()
 
     def spawn(self, coro: Any) -> asyncio.Task[Any]:
         t = asyncio.create_task(coro)
@@ -111,23 +115,79 @@ class KrikbuzzRuntime:
         raw = json.dumps(obj, separators=(",", ":"))
         await self.bus.publish(match_id, raw)
 
+    def _enqueue_commentary(self, match_id: str, ball: Dict[str, Any]) -> None:
+        key = (match_id, int(ball["seq"]))
+        if key in self._commentary_queued_keys:
+            return
+        max_q = self.settings.ai_commentary_queue_max
+        while len(self._commentary_queue) >= max_q:
+            old_mid, old_ball, _ = self._commentary_queue.popleft()
+            self._commentary_queued_keys.discard((old_mid, int(old_ball["seq"])))
+            self.metrics.inc("ai_commentary_dropped")
+            self.metrics.inc("ai_commentary_fallback")
+        self._commentary_queue.append((match_id, dict(ball), time.monotonic()))
+        self._commentary_queued_keys.add(key)
+        self.metrics.set_gauge("ai_commentary_queue_depth", len(self._commentary_queue))
+        self._commentary_wake.set()
+
+    async def _commentary_worker(self) -> None:
+        """Background quota-aware micro-batch worker: never blocks live WebSocket delivery."""
+        batch_size = self.settings.ai_commentary_batch_size
+        flush_s = self.settings.ai_commentary_flush_seconds
+        while not self.stop_event.is_set():
+            if not self._commentary_queue:
+                self._commentary_wake.clear()
+                try:
+                    await asyncio.wait_for(self._commentary_wake.wait(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    pass
+                continue
+            oldest_ts = self._commentary_queue[0][2]
+            age = time.monotonic() - oldest_ts
+            if len(self._commentary_queue) < batch_size and age < flush_s:
+                wait_for = max(0.05, min(flush_s - age, 0.5))
+                self._commentary_wake.clear()
+                try:
+                    await asyncio.wait_for(self._commentary_wake.wait(), timeout=wait_for)
+                except asyncio.TimeoutError:
+                    pass
+                continue
+
+            # Drain up to batch_size items grouped by match_id
+            items: List[Tuple[str, Dict[str, Any]]] = []
+            for _ in range(min(batch_size, len(self._commentary_queue))):
+                mid, ball, _ = self._commentary_queue.popleft()
+                self._commentary_queued_keys.discard((mid, int(ball["seq"])))
+                items.append((mid, ball))
+            self.metrics.set_gauge("ai_commentary_queue_depth", len(self._commentary_queue))
+
+            grouped: Dict[str, List[Dict[str, Any]]] = {}
+            for mid, ball in items:
+                grouped.setdefault(mid, []).append(ball)
+
+            for mid, batch_balls in grouped.items():
+                try:
+                    results = await self.ai.generate_commentary_batch(batch_balls)
+                    for b in batch_balls:
+                        seq = int(b["seq"])
+                        text, source = results.get(seq, (str(b.get("commentary", "")), "fallback"))
+                        if source == "ai" and text != b.get("commentary"):
+                            await self.db.update_ball_commentary(mid, seq, text, source)
+                            await self.publish(
+                                mid,
+                                {
+                                    "type": "commentary",
+                                    "matchId": mid,
+                                    "seq": seq,
+                                    "commentary": text,
+                                    "commentarySource": source,
+                                },
+                            )
+                except Exception as exc:
+                    log_event(self.logger, logging.WARNING, "commentary_batch_error", error=type(exc).__name__)
+
     async def _enrich_commentary(self, match_id: str, ball: Dict[str, Any]) -> None:
-        try:
-            text, source = await self.ai.generate_commentary(ball)
-            if source == "ai" and text != ball.get("commentary"):
-                await self.db.update_ball_commentary(match_id, int(ball["seq"]), text, source)
-                await self.publish(
-                    match_id,
-                    {
-                        "type": "commentary",
-                        "matchId": match_id,
-                        "seq": int(ball["seq"]),
-                        "commentary": text,
-                        "commentarySource": source,
-                    },
-                )
-        except Exception as exc:
-            log_event(self.logger, logging.WARNING, "commentary_enrich_error", error=type(exc).__name__)
+        self._enqueue_commentary(match_id, ball)
 
     async def _build_innings_summary(self, match_id: str, innings: int, team: str) -> None:
         try:
@@ -215,7 +275,7 @@ class KrikbuzzRuntime:
 
         # All slow/external work runs strictly off the ball-delivery path
         if self.ai.configured:
-            self.spawn(self._enrich_commentary(mid, dict(ball)))
+            self._enqueue_commentary(mid, ball)
         if ball.get("event") == "W":
             self.spawn(self._notify_wicket(mid, dict(ball)))
         if ball.get("end"):
@@ -304,6 +364,8 @@ def create_app(settings: Optional[Settings] = None) -> web.Application:
         await rt.push.init()
         await rt.ai.start()
         await rt.bus.start(rt.ws_hub.deliver_local, cfg.match_id)
+        if rt.ai.configured:
+            rt.spawn(rt._commentary_worker())
 
         # Ensure match always has an opening delivery when starting empty & autostart enabled
         last = await rt.db.get_last_ball(cfg.match_id, hydrate=True)

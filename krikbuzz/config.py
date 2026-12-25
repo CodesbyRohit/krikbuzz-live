@@ -98,6 +98,9 @@ class Settings:
     llm_circuit_reset_seconds: float = 30.0
     llm_cache_ttl_seconds: float = 120.0
     ai_commentary_min_interval_seconds: float = 0.0
+    ai_commentary_batch_size: int = 3
+    ai_commentary_flush_seconds: float = 6.5
+    ai_commentary_queue_max: int = 64
     strict_ai_moderation: bool = True
 
     # Web Push
@@ -230,6 +233,9 @@ def load_settings() -> Settings:
         llm_circuit_reset_seconds=_float_env("LLM_CIRCUIT_RESET_SECONDS", 30.0, 1.0, 600.0),
         llm_cache_ttl_seconds=_float_env("LLM_CACHE_TTL_SECONDS", 120.0, 0.0, 3600.0),
         ai_commentary_min_interval_seconds=_float_env("AI_COMMENTARY_MIN_INTERVAL_SECONDS", 0.0, 0.0, 120.0),
+        ai_commentary_batch_size=_int_env("AI_COMMENTARY_BATCH_SIZE", 3, 1, 8),
+        ai_commentary_flush_seconds=_float_env("AI_COMMENTARY_FLUSH_SECONDS", 6.5, 0.5, 30.0),
+        ai_commentary_queue_max=_int_env("AI_COMMENTARY_QUEUE_MAX", 64, 4, 512),
         strict_ai_moderation=_bool_env("STRICT_AI_MODERATION", True),
         vapid_public_key=os.getenv("VAPID_PUBLIC_KEY", "").strip(),
         vapid_private_key=os.getenv("VAPID_PRIVATE_KEY", "").strip(),

@@ -62,6 +62,8 @@ class MetricsRegistry:
             "ai_quota_errors": 0,
             "ai_commentary_ai": 0,
             "ai_commentary_fallback": 0,
+            "ai_commentary_batches": 0,
+            "ai_commentary_dropped": 0,
             "ai_ask_total": 0,
             "ai_ask_refused": 0,
             "ai_summary_ai": 0,
@@ -82,6 +84,7 @@ class MetricsRegistry:
             "simulator_is_leader": 0.0,
             "simulator_last_heartbeat_ts": 0.0,
             "last_ball_seq": 0.0,
+            "ai_commentary_queue_depth": 0.0,
         }
         self.histograms: Dict[str, _SampleWindow] = {
             "ball_delivery_latency_ms": _SampleWindow(1024),
@@ -113,6 +116,9 @@ class MetricsRegistry:
             ai_fallback_rate = (
                 round(self.counters["ai_commentary_fallback"] / ai_total, 4) if ai_total else 0.0
             )
+            ai_coverage_pct = (
+                round(100.0 * self.counters["ai_commentary_ai"] / ai_total, 2) if ai_total else 0.0
+            )
             return {
                 "instance_id": self.instance_id,
                 "uptime_seconds": round(time.time() - self.started_at, 1),
@@ -124,6 +130,7 @@ class MetricsRegistry:
                 "latencies_ms": {k: v.summary() for k, v in self.histograms.items()},
                 "derived": {
                     "ai_commentary_fallback_rate": ai_fallback_rate,
+                    "ai_commentary_coverage_pct": ai_coverage_pct,
                 },
             }
 

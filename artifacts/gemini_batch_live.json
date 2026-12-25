@@ -1,0 +1,54 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "api_calls_used": 2,
+  "deliveries_tested": 7,
+  "ai_accepted": 7,
+  "fallback_count": 0,
+  "ai_coverage_pct": 100.0,
+  "fallback_pct": 0.0,
+  "items": [
+    {
+      "seq": 1001,
+      "event": 0,
+      "source": "ai",
+      "text": "Bowler Starc starts the match against batter Arjun with a dot ball in the opening over."
+    },
+    {
+      "seq": 1002,
+      "event": 4,
+      "source": "ai",
+      "text": "Batter Arjun strikes Starc for four runs to get off the mark quickly."
+    },
+    {
+      "seq": 1003,
+      "event": 6,
+      "source": "ai",
+      "text": "Starc is hit for a massive six by batter Arjun during the powerplay."
+    },
+    {
+      "seq": 1004,
+      "event": "W",
+      "source": "ai",
+      "text": "Bowler Starc bowls batter Arjun out to claim his first wicket of the innings."
+    },
+    {
+      "seq": 1005,
+      "event": "Wd",
+      "source": "ai",
+      "text": "Bowler Starc concedes a wide to batter Kabir as the total moves to eleven for one."
+    },
+    {
+      "seq": 1006,
+      "event": "Nb+4",
+      "source": "ai",
+      "text": "Batter Kabir takes full advantage of the no-ball by hitting a boundary for four runs."
+    },
+    {
+      "seq": 1007,
+      "event": "Lb1",
+      "source": "ai",
+      "text": "Starc delivers to Kabir, resulting in one leg-bye added to the team score."
+    }
+  ],
+  "circuit_state": "closed"
+}

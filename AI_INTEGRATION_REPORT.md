@@ -95,17 +95,35 @@ Raw redacted output saved in [`artifacts/gemini_live_report.json`](artifacts/gem
 - `python test.py` → **PASS** (150 deliveries, max 20.43 ms under parallel test load).
 - Both explicitly disable live AI calls (`LLM_PROVIDER=disabled`), keeping GitHub Actions 100% deterministic with zero production credentials required.
 
-## 6. Quota Limitations Observed
+## 6. Quota Sustainability & Micro-Batching Architecture
 
-- During burst execution (~15–17 real Gemini requests within ~15 seconds), the free-tier key returned **`429 RESOURCE_EXHAUSTED`**.
-- The quota-aware circuit breaker **immediately opened** (`cooldown: 30.0s`, zero retry storm), logged a secret-redacted warning, and protected live WebSocket deliveries seamlessly.
-- **Operational implication**: At a 2.3s ball cadence (~26 balls/min), unthrottled commentary alone exceeds a free-tier RPM budget. For free-tier live demos, set `AI_COMMENTARY_MIN_INTERVAL_SECONDS=10` (or `12`) so commentary stays smoothly within RPM while leaving headroom for Ask-the-Match & Moderation. Paid tiers can keep `AI_COMMENTARY_MIN_INTERVAL_SECONDS=0`.
+At the match simulator's cadence of 1 delivery every **2.3 s** (`26.09 balls/min` · `1,565.2 balls/hr` · `37,565 balls/day`):
 
-## 7. Remaining Defects & Notes
+| Strategy | API Calls / Min (RPM) | API Calls / Hr | API Calls / Day (RPD) | Free-Tier RPM (~15 RPM) | 24/7 Free-Tier RPD |
+|---|---:|---:|---:|---|---|
+| Naive 1 ball / request | 26.09 RPM | 1,565 | 37,565 | Exceeds (~429) | Unsustainable |
+| **Micro-batch size 3 (default)** | **8.70 RPM** | **522** | **12,522** | **Sustainable** | Exceeds typical free RPD |
+| Micro-batch size 4 | 6.52 RPM | 391 | 9,391 | **Sustainable** | Exceeds typical free RPD |
+| Micro-batch size 6 | 4.35 RPM | 261 | 6,261 | **Sustainable** | Exceeds typical free RPD |
 
-1. **Wicket commentary false-rejection (`seq=23`)**: `validate_commentary()` rejected one valid Gemini wicket line (`event_mismatch_wicket`) because Gemini phrased the dismissal without matching our exact English keyword list. Safe (fell back accurately with zero hallucination), though expanding wicket keyword detection slightly or reinforcing the prompt improves AI hit rate on wickets.
-2. **Free-tier RPM ceiling**: Cannot generate live AI commentary for every 2.3s ball simultaneously with heavy chat moderation on a free-tier key without throttling or upgraded quota.
-3. **Hindi/Hinglish latency**: Ask-the-Match takes ~1.7s in Hindi/Hinglish (2 sequential Gemini calls: intent extraction + grounded phrasing) vs ~0.85s in English (1 call + deterministic formatting).
+- **Micro-batch verification (`scripts/test_gemini_batch_live.py`, `artifacts/gemini_batch_live.json`)**:
+  - **2 real Gemini API calls** generated individual, fact-validated commentary for **7 / 7 deliveries** (`0`, `4`, `6`, `W` bowled, `Wd`, `Nb+4`, `Lb1`) — **100.0% AI coverage, 0.0% fallback**, circuit remained **`closed`**.
+- **Honest sustainability assessment**: Micro-batching (`AI_COMMENTARY_BATCH_SIZE=3`, `AI_COMMENTARY_FLUSH_SECONDS=6.5`) keeps **every delivery** covered with unique AI commentary while staying well inside free-tier **RPM** (`8.7 RPM < 15 RPM`), AND prioritizes Moderation/Ask calls via `_priority_waiters`. However, **continuous 24/7** simulation (`37,565 balls/day`, `~9,391–12,522 RPD` batched) **will exceed a free-tier daily RPD cap** unless either paid quota/higher RPD is enabled or the match simulator runs on-demand/demo windows. No paid billing was enabled and no provider limits were circumvented.
+
+## 7. Hardening Updates Applied After Initial Live Test
+
+1. **Wicket commentary (`event_mismatch_wicket`) fixed with STRONGER guardrails**: Structured JSON (`CommentaryBatch`/`CommentaryItem` schema) + expanded exact cricket dismissal vocabulary + strict **dismissal-mode enforcement** (`b` rejects `caught`/`lbw`, `c` rejects `lbw`, `lbw` rejects `caught`) + full validation rules for all 13 delivery categories (`0`, `1`, `2`, `3`, `4`, `6`, `W`, `Wd`, `Nb`, `Nb+1`, `Nb+4`, `Lb1`, `B1`). Verified live (`seq 1004`, `W` bowled → accepted as `source: "ai"`).
+2. **`krikbuzz/pubsub.py` cleaned**: Preserved user's `Any` import from `typing` and removed unused `import json`. AST unused-import scan confirmed `pubsub.py: unused=[]`.
+3. **Retry-After parsing & circuit breaker recovery**: Parses `retry in Xs`, `retryDelay: "Xs"`, and `Retry-After` headers; full `closed → open → half_open → closed` transition verified.
+4. **Expanded test suite**: **24 / 24 pytest PASS** covering **79 grounded/adversarial Ask cases** (43 EN + 21 EN adversarial + 15 HI/Hinglish), all 13 delivery categories, dismissal modes, micro-batch out-of-order/partial rejection/dedup, bounded queue eviction, circuit breaker recovery, prediction races, Redis Pub/Sub, security, and migration.
+5. **Fresh WS Benchmarks (`scripts/bench_ws.py`)**:
+   - 50 clients (150 deliveries): `p50 20.16 ms`, `p95 23.48 ms`, `max 24.43 ms`, 0 errors
+   - 100 clients (300 deliveries): `p50 18.46 ms`, `p95 21.69 ms`, `max 22.09 ms`, 0 errors
+   - 250 clients (750 deliveries): `p50 46.03 ms`, `p95 52.76 ms`, `max 55.20 ms`, 0 errors
+   - 500 clients (1,500 deliveries): `p50 103.16 ms`, `p95 125.85 ms`, `max 129.38 ms`, 0 errors
+6. **Remaining notes**:
+   - Free-tier daily RPD cap prevents unbounded 24/7 AI coverage without demo windows or upgraded quota.
+   - Hindi/Hinglish Ask takes ~1.7s (2 sequential calls: intent extraction + verified-number phrasing) vs ~0.85s in English.
 
 ## 8. Production Environment Variables Required (Placeholders Only)
 
