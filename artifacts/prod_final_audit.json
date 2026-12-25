@@ -1,0 +1,439 @@
+{
+  "production_url": "https://krikbuzz-live-77m9.onrender.com",
+  "started_at_utc": "2026-12-25T12:30:54Z",
+  "initial_seq": 389,
+  "security_audit": {
+    "headers": {
+      "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ws: wss:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "microphone=(self), geolocation=(), camera=(), payment=()",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Server": "cloudflare"
+    },
+    "sensitive_paths": {
+      "/.env": {
+        "http": 404,
+        "exposed": false
+      },
+      "/.git/config": {
+        "http": 404,
+        "exposed": false
+      },
+      "/server.py": {
+        "http": 404,
+        "exposed": false
+      },
+      "/match.db": {
+        "http": 404,
+        "exposed": false
+      },
+      "/krikbuzz/config.py": {
+        "http": 404,
+        "exposed": false
+      },
+      "/requirements.txt": {
+        "http": 404,
+        "exposed": false
+      },
+      "/Dockerfile": {
+        "http": 404,
+        "exposed": false
+      }
+    },
+    "cors_ws_origin": {
+      "evil_cors_preflight_http": 403,
+      "evil_ws_origin_http": 403
+    },
+    "diagnostics": {
+      "api_ready_http": 200,
+      "api_ready_keys": [
+        "activeWs",
+        "ai",
+        "db",
+        "instanceId",
+        "push",
+        "redis",
+        "role",
+        "simulatorLeader",
+        "status"
+      ],
+      "api_ready_sample": {
+        "status": "ready",
+        "instanceId": "node-1",
+        "role": "all",
+        "db": {
+          "backend": "postgres",
+          "ok": true
+        },
+        "redis": {
+          "enabled": false,
+          "ok": true
+        },
+        "ai": {
+          "configured": true,
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "sdk": "google-genai",
+          "circuitState": "closed",
+          "circuitCooldownSec": 0.0,
+          "cacheEntries": {
+            "moderation": 1,
+            "ask": 1
+          }
+        },
+        "push": {
+          "enabled": true
+        },
+        "simulatorLeader": true,
+        "activeWs": 1
+      },
+      "ready_contains_secret_word": false,
+      "api_metrics_http": 200,
+      "api_metrics_protected": false,
+      "api_metrics_bytes": 1753,
+      "config_js_http": 200,
+      "config_js_clean": true,
+      "push_vapid_http": 200,
+      "push_enabled": true,
+      "push_key_len": 87,
+      "push_rejects_http_endpoint": 400
+    }
+  },
+  "chat_rate_limit": {
+    "elapsed_s": 1.22,
+    "messages": [
+      {
+        "n": 1,
+        "http": 200,
+        "code": null,
+        "ms": 639.4
+      },
+      {
+        "n": 2,
+        "http": 200,
+        "code": null,
+        "ms": 90.7
+      },
+      {
+        "n": 3,
+        "http": 200,
+        "code": null,
+        "ms": 94.7
+      },
+      {
+        "n": 4,
+        "http": 200,
+        "code": null,
+        "ms": 209.8
+      },
+      {
+        "n": 5,
+        "http": 200,
+        "code": null,
+        "ms": 94.8
+      },
+      {
+        "n": 6,
+        "http": 429,
+        "code": "rate_limited",
+        "ms": 86.1
+      }
+    ],
+    "status_sequence": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      429
+    ],
+    "rate_limit_pass": true,
+    "abuse_http": 429,
+    "abuse_code": "rate_limited"
+  },
+  "innings_summaries": {
+    "total_summaries_persisted": 3,
+    "checked": [
+      {
+        "innings": 3,
+        "team": "IND",
+        "finalScore": "IND 181/10 (17.3 ov)",
+        "source": "ai",
+        "highlight_count": 3,
+        "seqs": [
+          266,
+          268,
+          277
+        ],
+        "all_seqs_exist_in_db": true,
+        "highlights": [
+          {
+            "seq": 266,
+            "text": "Over 10 swung momentum with 17 runs (0 wickets) for IND."
+          },
+          {
+            "seq": 268,
+            "text": "Wicket at 108/6 (10.2 ov): Ravi dismissed (b Zampa)."
+          },
+          {
+            "seq": 277,
+            "text": "Neel struck a six off Maxwell in over 12 to lift IND to 123/7."
+          }
+        ]
+      },
+      {
+        "innings": 2,
+        "team": "AUS",
+        "finalScore": "AUS 134/10 (12.5 ov)",
+        "source": "ai",
+        "highlight_count": 3,
+        "seqs": [
+          187,
+          176,
+          182
+        ],
+        "all_seqs_exist_in_db": true,
+        "highlights": [
+          {
+            "seq": 187,
+            "text": "Over 10 swung momentum with 16 runs (0 wickets) for AUS."
+          },
+          {
+            "seq": 176,
+            "text": "Wicket at 95/6 (8.1 ov): Will dismissed (c Bumrah b Kuldeep)."
+          },
+          {
+            "seq": 182,
+            "text": "Sam struck a six off Hardik in over 10 to lift AUS to 108/7."
+          }
+        ]
+      },
+      {
+        "innings": 1,
+        "team": "IND",
+        "finalScore": "IND 190/10 (18.5 ov)",
+        "source": "ai",
+        "highlight_count": 3,
+        "seqs": [
+          19,
+          99,
+          108
+        ],
+        "all_seqs_exist_in_db": true,
+        "highlights": [
+          {
+            "seq": 19,
+            "text": "Over 3 swung momentum with 16 runs (0 wickets) for IND."
+          },
+          {
+            "seq": 99,
+            "text": "Wicket at 141/6 (15.3 ov): Jai dismissed (b Starc)."
+          },
+          {
+            "seq": 108,
+            "text": "Shiv struck a six off Cummins in over 17 to lift IND to 170/6."
+          }
+        ]
+      }
+    ],
+    "all_have_3_valid_highlights": true
+  },
+  "reconnect_replays": {
+    "10s": {
+      "disconnect_after_s": 10,
+      "disconnect_seq": 392,
+      "current_seq_on_reconnect": 396,
+      "missed_count": 4,
+      "received_missed": [
+        393,
+        394,
+        395,
+        396
+      ],
+      "received_live_after_replay": [
+        397,
+        398
+      ],
+      "exact_once_in_order_before_live": true,
+      "duplicates": 0,
+      "recovery_including_2_live_ms": 3072.6
+    },
+    "30s": {
+      "disconnect_after_s": 30,
+      "disconnect_seq": 392,
+      "current_seq_on_reconnect": 405,
+      "missed_count": 13,
+      "received_missed": [
+        393,
+        394,
+        395,
+        396,
+        397,
+        "...",
+        401,
+        402,
+        403,
+        404,
+        405
+      ],
+      "received_live_after_replay": [
+        406,
+        407
+      ],
+      "exact_once_in_order_before_live": true,
+      "duplicates": 0,
+      "recovery_including_2_live_ms": 3843.2
+    },
+    "60s": {
+      "disconnect_after_s": 60,
+      "disconnect_seq": 392,
+      "current_seq_on_reconnect": 418,
+      "missed_count": 26,
+      "received_missed": [
+        393,
+        394,
+        395,
+        396,
+        397,
+        "...",
+        414,
+        415,
+        416,
+        417,
+        418
+      ],
+      "received_live_after_replay": [
+        419,
+        420
+      ],
+      "exact_once_in_order_before_live": true,
+      "duplicates": 0,
+      "recovery_including_2_live_ms": 3807.3
+    }
+  },
+  "predictions_scoring": {
+    "target": [
+      4,
+      14
+    ],
+    "over_runs": 16,
+    "future_over_http": 409,
+    "picks_http": {
+      "low": {
+        "bucket": "0-5",
+        "http": 200
+      },
+      "mid": {
+        "bucket": "6-10",
+        "http": 200
+      },
+      "high": {
+        "bucket": "11+",
+        "http": 200
+      }
+    },
+    "duplicate_http": 409,
+    "late_pick_after_first_ball_http": 409,
+    "ws_leaderboard_broadcast": true,
+    "scores": {
+      "low": {
+        "bucket": "0-5",
+        "expected_points": 0,
+        "actual_points": 0,
+        "actual_runs": 16,
+        "rank": 4,
+        "match": true
+      },
+      "mid": {
+        "bucket": "6-10",
+        "expected_points": 3,
+        "actual_points": 3,
+        "actual_runs": 16,
+        "rank": 2,
+        "match": true
+      },
+      "high": {
+        "bucket": "11+",
+        "expected_points": 10,
+        "actual_points": 10,
+        "actual_runs": 16,
+        "rank": 1,
+        "match": true
+      }
+    },
+    "observed_points_values": [
+      0,
+      3,
+      10
+    ],
+    "all_scores_match_formula": true
+  },
+  "sustained_commentary_30": {
+    "total_balls": 32,
+    "ai_count": 31,
+    "fallback_count": 1,
+    "ai_pct": 96.9,
+    "fallback_pct": 3.1,
+    "ws_commentary_updates_received": 33,
+    "commentary_delay_ms": {
+      "p50": 3789.7,
+      "p95": 7893.7,
+      "max": 10189.1
+    },
+    "fact_validated_ai_ok": 31,
+    "fact_validated_ai_failures": [],
+    "ai_status_after": {
+      "configured": true,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "sdk": "google-genai",
+      "circuitState": "closed",
+      "circuitCooldownSec": 0.0,
+      "cacheEntries": {
+        "moderation": 2,
+        "ask": 1
+      }
+    },
+    "samples": [
+      {
+        "seq": 393,
+        "event": 0,
+        "source": "ai",
+        "text": "Siraj bowls a dot ball to Will, keeping the score at 91 for 6."
+      },
+      {
+        "seq": 394,
+        "event": 2,
+        "source": "ai",
+        "text": "Batter Will manages to pick up two runs off Siraj in the middle overs."
+      },
+      {
+        "seq": 395,
+        "event": 1,
+        "source": "ai",
+        "text": "Siraj concedes a single to batter Will during this middle overs delivery."
+      },
+      {
+        "seq": 396,
+        "event": 4,
+        "source": "ai",
+        "text": "Sam hits four runs off the bowling of Siraj to end the over."
+      },
+      {
+        "seq": 397,
+        "event": 2,
+        "source": "ai",
+        "text": "Kuldeep bowls to batter Will who successfully scampers back for two runs."
+      },
+      {
+        "seq": 398,
+        "event": 1,
+        "source": "ai",
+        "text": "Will takes a single off the bowling of Kuldeep during the middle overs."
+      }
+    ]
+  }
+}

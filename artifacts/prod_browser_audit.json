@@ -1,0 +1,133 @@
+{
+  "url": "https://krikbuzz-live-77m9.onrender.com",
+  "viewports": [
+    {
+      "width": 320,
+      "height": 640,
+      "sw": 320,
+      "cw": 320,
+      "overflow": false
+    },
+    {
+      "width": 360,
+      "height": 740,
+      "sw": 360,
+      "cw": 360,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "sw": 390,
+      "cw": 390,
+      "overflow": false
+    },
+    {
+      "width": 412,
+      "height": 915,
+      "sw": 412,
+      "cw": 412,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "sw": 768,
+      "cw": 768,
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "sw": 1024,
+      "cw": 1024,
+      "overflow": false
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "sw": 1366,
+      "cw": 1366,
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "sw": 1440,
+      "cw": 1440,
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "sw": 1920,
+      "cw": 1920,
+      "overflow": false
+    }
+  ],
+  "pwa": {
+    "service_worker": {
+      "supported": true,
+      "active": true,
+      "scope": "https://krikbuzz-live-77m9.onrender.com/",
+      "scriptURL": "https://krikbuzz-live-77m9.onrender.com/sw.js",
+      "swCacheControl": "no-cache, must-revalidate",
+      "swBodyVersion": "krikbuzz-shell-v3"
+    },
+    "offline_reload": {
+      "cached_score_rendered": "AUS 114/6",
+      "offline_banner_visible": true,
+      "cached_ball_rows": 45,
+      "pass": true
+    }
+  },
+  "a11y": {
+    "dialog_closed_with_escape": true,
+    "first_tab_target": {
+      "tag": "BUTTON",
+      "cls": "icon-btn",
+      "text": ""
+    },
+    "fifth_tab_focus": {
+      "tag": "BUTTON",
+      "id": "",
+      "outline": "solid"
+    },
+    "landmarks": {
+      "hasHeader": true,
+      "hasMain": true,
+      "hasAside": true,
+      "hasNav": 2,
+      "hasSkipLink": true,
+      "hasLiveRegions": 10,
+      "missingAltImages": 0,
+      "unnamedButtons": 0
+    }
+  },
+  "bonus_apis": {
+    "speechRecognition": true,
+    "speechSynthesis": true,
+    "pushManager": true,
+    "notificationApi": true,
+    "serviceWorker": true,
+    "indexedDB": true,
+    "voice_panel_opens": true,
+    "voice_languages": [
+      "en-IN",
+      "hi-IN"
+    ],
+    "push_dialog_state": "Notifications blocked in browser settings."
+  },
+  "refresh_recovery": {
+    "before_reload_scores": [
+      "AUS 101/6",
+      "AUS 107/6"
+    ],
+    "after_online_reload": {
+      "score": "AUS 114/6",
+      "status": "LIVE"
+    }
+  },
+  "online_console_errors": [],
+  "page_errors": []
+}
