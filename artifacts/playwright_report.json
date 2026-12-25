@@ -1,0 +1,100 @@
+{
+  "viewports": [
+    {
+      "width": 320,
+      "height": 640,
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "overflow": false,
+      "offenders": []
+    },
+    {
+      "width": 360,
+      "height": 740,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "overflow": false,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflow": false,
+      "offenders": []
+    },
+    {
+      "width": 412,
+      "height": 915,
+      "scrollWidth": 412,
+      "clientWidth": 412,
+      "overflow": false,
+      "offenders": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "overflow": false,
+      "offenders": []
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "overflow": false,
+      "offenders": []
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "scrollWidth": 1366,
+      "clientWidth": 1366,
+      "overflow": false,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflow": false,
+      "offenders": []
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "scrollWidth": 1920,
+      "clientWidth": 1920,
+      "overflow": false,
+      "offenders": []
+    }
+  ],
+  "journeys": {
+    "live_ws_update": "AUS 43/1 -> AUS 49/1",
+    "signup_ui": "PASS",
+    "prediction_ui": "PASS",
+    "chat_and_react": "PASS",
+    "ask_grounded": "Innings comparison: IND posted 52/10 (5.0 ov, RR 10.4) vs AUS 49/1 (3.2 ov, RR 14.7). AUS are 3 runs behind IND's total."
+  },
+  "voice": {
+    "speechRecognition": true,
+    "speechSynthesis": true,
+    "pushManager": true,
+    "serviceWorker": true,
+    "indexedDB": true
+  },
+  "offline_pwa": {
+    "sw_active": true,
+    "offline_score_rendered": "AUS 49/1",
+    "offline_banner_visible": true
+  },
+  "console_errors": [
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "WebSocket connection to 'ws://127.0.0.1:18089/ws?matchId=demo&since=53' failed: Error in connection establishment: net::ERR_INTERNET_DISCONNECTED"
+  ],
+  "page_errors": []
+}
