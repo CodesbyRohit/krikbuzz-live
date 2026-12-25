@@ -1,10 +1,32 @@
-FROM python:3.12-slim
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
 WORKDIR /app
+
+RUN groupadd -r krikbuzz -g 10001 && useradd -r -u 10001 -g krikbuzz krikbuzz \
+    && mkdir -p /data && chown 10001:10001 /data
+
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && mkdir /data && chown 10001 /data
-COPY server.py .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY krikbuzz krikbuzz
+COPY migrations migrations
+COPY scripts scripts
 COPY public public
-ENV DB=/data/match.db
+COPY server.py .
+
+ENV PORT=8080 \
+    HOST=0.0.0.0 \
+    DB=/data/match.db \
+    ENV=production
+
 USER 10001
 EXPOSE 8080
-CMD ["python","server.py"]
+
+HEALTHCHECK --interval=15s --timeout=4s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/ready', timeout=3)"
+
+CMD ["python", "server.py"]

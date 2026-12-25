@@ -701,6 +701,14 @@
       fb.textContent = `Locked ${bucket} for Over ${over}`;
       toast(`Prediction locked: ${bucket}`);
       await loadMyPredictions();
+      api("leaderboard", { silentAuth: true })
+        .then((r) => {
+          if (r.leaderboard) {
+            state.leaderboard = r.leaderboard;
+            renderLeaderboard();
+          }
+        })
+        .catch(() => {});
       renderPredictions();
     } catch (err) {
       fb.className = "inline-feedback err";
