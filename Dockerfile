@@ -26,7 +26,7 @@ ENV PORT=8080 \
 USER 10001
 EXPOSE 8080
 
-HEALTHCHECK --interval=15s --timeout=4s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/ready', timeout=3)"
+HEALTHCHECK --interval=15s --timeout=4s --start-period=15s --retries=3 \
+    CMD python -c "import os, urllib.request; p=os.getenv('PORT','8080'); urllib.request.urlopen(f'http://127.0.0.1:{p}/api/ready', timeout=3)"
 
 CMD ["python", "server.py"]

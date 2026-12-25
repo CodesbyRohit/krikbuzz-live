@@ -19,6 +19,40 @@ Copy `.env.example` to `.env` (never commit `.env`):
 | `VAPID_SUBJECT` | For Web Push | `mailto:admin@krikbuzz.local` | Contact URI for push services |
 | `METRICS_TOKEN` | Recommended | `""` | Protects `/api/metrics` with Bearer token |
 
+## Split Production Deployment (Vercel Frontend + Always-On Docker Backend)
+
+> **Why split?** Vercel Python Serverless Functions cannot host `aiohttp`, persistent WebSockets (`/ws`), or an always-on 2.3s simulator.
+> - **Vercel (`vercel.json` + `.vercelignore`)** hosts static `public/` assets only.
+> - **Render / Fly.io / Railway (Docker)** hosts the always-on `aiohttp` backend (serves `/`, `/api/*`, AND `/ws` on one origin!).
+> - **Judge submission tip**: Submit the **always-on backend URL** when an evaluator probes `/api/health`, `/api/matches`, and `/ws` through a single base URL (Vercel HTTP rewrites cannot upgrade persistent WebSockets).
+
+### Option A: Render (`render.yaml`)
+1. Connect `CodesbyRohit/krikbuzz-live` via **Render → New → Blueprint** (auto-detects [render.yaml](render.yaml)).
+2. Add secrets in Render Dashboard: `GEMINI_API_KEY`, `DATABASE_URL`, optional `REDIS_URL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `METRICS_TOKEN`.
+3. Note the public URL `https://<service>.onrender.com`.
+
+### Option B: Fly.io (`fly.toml`)
+```powershell
+fly launch --copy-config --no-deploy
+fly secrets set GEMINI_API_KEY="<key>" DATABASE_URL="<postgres-dsn>" ALLOWED_ORIGINS="https://krikbuzz-live-blond-nine.vercel.app"
+fly deploy
+```
+
+### Option C: Railway (`railway.json`)
+1. **New Project → Deploy from GitHub Repo** (`railway.json` uses `Dockerfile` with `numReplicas: 1` and `/api/ready` health check).
+2. Add variables: `ENV=production`, `TRUST_PROXY_HEADERS=true`, `ALLOWED_ORIGINS=https://krikbuzz-live-blond-nine.vercel.app`, `GEMINI_API_KEY`, `DATABASE_URL`, optional `REDIS_URL`, `LLM_PROVIDER=gemini`, `GEMINI_MODEL=gemini-3.5-flash-lite`.
+
+### Wiring Vercel Frontend to Your Backend
+1. In **Vercel → Project Settings → Environment Variables**, set:
+   - `BACKEND_URL=https://<your-backend-host>`
+   *(Optionally set `PUBLIC_API_BASE` and `PUBLIC_WS_BASE` separately.)*
+2. Redeploy Vercel. `scripts/build_vercel_config.mjs` writes `public/config.js` with public endpoint URLs only (zero secrets!).
+
+### Live Verification Command
+```powershell
+python scripts/prod_smoke_test.py --url https://<your-backend-host> --frontend-url https://krikbuzz-live-blond-nine.vercel.app --full --ws-clients 25 --ticks 2
+```
+
 ## Docker Compose (2 Gateways + Dedicated Simulator + Postgres + Redis + Nginx)
 
 ```powershell

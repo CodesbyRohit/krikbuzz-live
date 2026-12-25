@@ -48,6 +48,7 @@ class Database:
         self._sqlite: Optional[aiosqlite.Connection] = None
         self._sqlite_lock = asyncio.Lock()
         self._pg_pool: Any = None
+        self._pg_leader_conn: Any = None
         self._ready = False
         self._cached_last_ball: Dict[str, Dict[str, Any]] = {}
 
@@ -88,8 +89,43 @@ class Database:
         await self._warm_cache(self.settings.match_id)
         self._ready = True
 
+    async def acquire_pg_leader_lock(self, lock_id: int = 74829104) -> bool:
+        """Session-scoped PostgreSQL advisory lock ensuring single simulator even without Redis."""
+        if not self.is_postgres or self._pg_pool is None:
+            return True
+        if self._pg_leader_conn is not None:
+            try:
+                await self._pg_leader_conn.fetchval("SELECT 1")
+                return True
+            except Exception:
+                await self.release_pg_leader_lock(lock_id)
+        try:
+            conn = await self._pg_pool.acquire()
+            locked = bool(await conn.fetchval("SELECT pg_try_advisory_lock($1)", lock_id))
+            if locked:
+                self._pg_leader_conn = conn
+                return True
+            await self._pg_pool.release(conn)
+            return False
+        except Exception:
+            return False
+
+    async def release_pg_leader_lock(self, lock_id: int = 74829104) -> None:
+        conn = self._pg_leader_conn
+        self._pg_leader_conn = None
+        if conn is not None and self._pg_pool is not None:
+            try:
+                await conn.fetchval("SELECT pg_advisory_unlock($1)", lock_id)
+            except Exception:
+                pass
+            try:
+                await self._pg_pool.release(conn)
+            except Exception:
+                pass
+
     async def close(self) -> None:
         self._ready = False
+        await self.release_pg_leader_lock()
         if self._pg_pool is not None:
             await self._pg_pool.close()
             self._pg_pool = None

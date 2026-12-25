@@ -1,7 +1,8 @@
 /* Krikbuzz Live — Versioned Service Worker (Offline App Shell + Genuine Web Push) */
-const CACHE_VERSION = "krikbuzz-shell-v2";
+const CACHE_VERSION = "krikbuzz-shell-v3";
 const SHELL_ASSETS = [
   "/",
+  "/config.js",
   "/styles.css",
   "/app.js",
   "/db-client.js",
@@ -61,6 +62,22 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => caches.match("/").then((r) => r || new Response("Offline", { status: 503 })))
+    );
+    return;
+  }
+
+  // Config script: network-first so backend URL changes propagate immediately
+  if (url.pathname === "/config.js") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
     return;
   }

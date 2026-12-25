@@ -290,9 +290,14 @@ class KrikbuzzRuntime:
         next_at = time.monotonic()
         try:
             while not self.stop_event.is_set():
-                # Leader election ensures only ONE instance simulates when Redis/multi-node active
+                # Leader election ensures only ONE instance simulates (Redis lease or PG advisory lock)
                 try:
-                    acquired = await self.bus.acquire_leader_lease(mid, ttl_ms=max(6000, int(interval * 3000)))
+                    if self.bus.uses_redis:
+                        acquired = await self.bus.acquire_leader_lease(mid, ttl_ms=max(6000, int(interval * 3000)))
+                    elif self.db.is_postgres and self.settings.process_role in {"all", "simulator"}:
+                        acquired = await self.db.acquire_pg_leader_lock()
+                    else:
+                        acquired = self.settings.process_role in {"all", "simulator"}
                 except Exception:
                     acquired = False
 
@@ -320,7 +325,10 @@ class KrikbuzzRuntime:
             pass
         finally:
             if self.is_leader:
-                await self.bus.release_leader_lease(mid)
+                if self.bus.uses_redis:
+                    await self.bus.release_leader_lease(mid)
+                elif self.db.is_postgres:
+                    await self.db.release_pg_leader_lock()
             self.is_leader = False
             self.metrics.set_gauge("simulator_is_leader", 0.0)
 

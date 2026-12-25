@@ -114,3 +114,24 @@ async def test_login_throttling_and_cors_ws_origin():
         big = await c.post("/api/auth/login", data=b"x" * 20000, headers={"Content-Type": "application/json"})
         assert big.status in (400, 413)
         assert "error" in await big.json()
+
+
+@pytest.mark.asyncio
+async def test_vercel_origin_cors_and_config_js():
+    vercel_origin = "https://krikbuzz-live-blond-nine.vercel.app"
+    app = create_app(make_settings(env="production", allowed_origins=(vercel_origin,)))
+    async with TestClient(TestServer(app)) as c:
+        opt = await c.options("/api/matches", headers={"Origin": vercel_origin})
+        assert opt.status == 204
+        assert opt.headers.get("Access-Control-Allow-Origin") == vercel_origin
+
+        # Real WS upgrade from allowed Vercel Origin succeeds
+        ws = await c.ws_connect("/ws?matchId=demo&since=0", headers={"Origin": vercel_origin})
+        await ws.close()
+
+        # /config.js loads cleanly without secrets
+        cfg_resp = await c.get("/config.js")
+        assert cfg_resp.status == 200
+        body = await cfg_resp.text()
+        assert "KRIKBUZZ_CONFIG" in body
+        assert "GEMINI" not in body and "API_KEY" not in body

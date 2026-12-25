@@ -10,8 +10,17 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const RUNTIME_CFG = window.KRIKBUZZ_CONFIG || {};
+  const API_BASE = String(RUNTIME_CFG.apiBase || "").trim().replace(/\/+$/, "");
+  const WS_BASE = String(
+    RUNTIME_CFG.wsBase ||
+      (API_BASE ? API_BASE.replace(/^http/i, "ws") : location.origin.replace(/^http/i, "ws"))
+  )
+    .trim()
+    .replace(/\/+$/, "");
   const MATCH_ID = "demo";
   const API_ROOT = `/api/matches/${MATCH_ID}`;
+  const apiUrl = (path) => `${API_BASE}${path.startsWith("/api/") ? path : `${API_ROOT}/${path}`}`;
   const QUICK_EMOJIS = ["🔥", "🏏", "👏", "🎉", "😱"];
   const IDB = window.KrikbuzzIDB;
   const Charts = window.KrikbuzzCharts;
@@ -110,7 +119,7 @@
 
   // API client
   async function api(path, opts = {}) {
-    const url = path.startsWith("/api/") ? path : `${API_ROOT}/${path}`;
+    const url = apiUrl(path);
     const headers = { "Content-Type": "application/json" };
     if (state.token) headers.Authorization = `Bearer ${state.token}`;
     const fetchOpts = { method: opts.method || (opts.body ? "POST" : "GET"), headers };
@@ -166,7 +175,7 @@
     renderAccount();
     renderPredictions();
     if (callServer && tok) {
-      fetch("/api/auth/logout", {
+      fetch(apiUrl("/api/auth/logout"), {
         method: "POST",
         headers: { Authorization: `Bearer ${tok}` },
       }).catch(() => {});
@@ -1070,7 +1079,7 @@
       if (state.pushSub) {
         const ep = state.pushSub.endpoint;
         await state.pushSub.unsubscribe();
-        await fetch("/api/push/subscribe", {
+        await fetch(apiUrl("/api/push/subscribe"), {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ endpoint: ep }),
@@ -1226,7 +1235,7 @@
       }
 
       const sinceSeq = latestBall() ? latestBall().seq : 0;
-      const wsUrl = `${location.origin.replace(/^http/, "ws")}/ws?matchId=${MATCH_ID}&since=${sinceSeq}`;
+      const wsUrl = `${WS_BASE}/ws?matchId=${MATCH_ID}&since=${sinceSeq}`;
       const ws = new WebSocket(wsUrl);
       state.ws = ws;
 
