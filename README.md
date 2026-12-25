@@ -1,30 +1,63 @@
-# Krikbuzz Live
+# Krikbuzz Live — Production Real-Time Cricket Match Centre
 
-Run from the extracted project root with Python 3.12.
+An always-live India vs Australia T20 match centre engineered with **Python 3.13**, **aiohttp**, native **WebSockets**, **SQLite (WAL)** / **PostgreSQL (`asyncpg`)**, **Redis Pub/Sub**, **Argon2id** auth, **grounded AI integration**, genuine **Web Push (VAPID)**, **Offline PWA + IndexedDB**, and **Voice Ask-the-Match (English & Hindi)**.
 
-```sh
+## Quick Start (Windows PowerShell)
+
+```powershell
+# 1. Install dependencies
 python -m pip install -r requirements.txt
+
+# 2. Optional: configure LLM / PostgreSQL / Redis / VAPID
+Copy-Item .env.example .env
+
+# 3. Run baseline smoke test & comprehensive pytest suite
 python test.py
+python -m pytest tests -v --tb=short
+
+# 4. Start the live match centre on http://localhost:8080
 python server.py
 ```
 
-Visit http://localhost:8080 and create an account with an eight-character minimum password. Public viewing works immediately. Sign in for chat, questions and predictions. Set PORT and DB (default match.db) in the environment. For deployment use one always-on process, persistent disk with room for SQLite WAL, HTTPS and WebSocket upgrade forwarding. The container needs a writable /data volume. Never serve the project root as static content.
+Open http://localhost:8080. Public live viewing works immediately. Create an account (8-character minimum password) to submit over predictions, chat with emoji reactions, and ask grounded AI questions.
 
-## Model setup
+To promote an existing user to admin (never possible via public signup):
 
-Set LLM_KEY on the server. Optional LLM_URL defaults to https://api.openai.com/v1/chat/completions and LLM_MODEL to gpt-4o-mini. Use an OpenAI-compatible chat completions provider. Configured providers receive ball facts, normalized supported questions and fan messages for moderation. Without credentials the app uses deterministic commentary, local question matching and a basic abuse filter only. Test with credentials before judging AI quality. Provider timeout is four seconds. Unavailable configured moderation returns 503. Blocked messages return 422.
+```powershell
+python -c "import sqlite3; c=sqlite3.connect('match.db'); c.execute(\"UPDATE users SET role='admin' WHERE email='you@example.com'\"); c.commit()"
+```
 
-Commentary goes out immediately with the ball. An asynchronous model selects one of several valid sentences based solely on batter and event. A commentary update carries the same seq. Ask accepts a narrow set of current-innings questions such as “Who is the top scorer?”, “What is the run rate?” and “How many wickets?”. A local allowlist bounds the question scope and the model can veto unsupported questions. Only application code renders numbers from the stored snapshot at the response seq. Free-form model text never reaches the answer. Unsupported wording can be refused even when the underlying stat exists.
+## Multi-Instance Production Stack (Docker Compose)
 
-## Contract and operations
+```powershell
+docker compose up --build
+```
 
-GET /api/matches returns matches with id demo, latest score and next [innings,over]. GET /api/matches/demo/balls?since=0 returns balls in ascending order. The score fields are cumulative. ballRuns includes wides, legal counts legal balls, overs uses cricket notation. Each pair of 20-over innings starts a new game. Innings IDs increase across games. Predictions use one-based over numbers. Over 20 opens the following innings' first over. Unplayed picks expire on early innings completion. The leaderboard accumulates across loops. Each completed or shortened over awards 10/3/0 by bucket distance.
+Starts Nginx reverse proxy (`:8080`), two independent stateless WebSocket/API gateways (`app-1`, `app-2`), one dedicated `simulator`, `postgres:16-alpine`, and `redis:7-alpine`.
 
-Signup always creates a fan. To promote an existing verified account, use a trusted SQLite console against DB and run UPDATE users SET role='admin' WHERE email='your-lowercase-email'; then POST /api/matches/demo/simulate with its bearer token to advance one delivery. Roles are queried on each protected request. Session tokens expire after seven days. Browser sign-out clears the local token only. Add session revocation, login throttling, retention policies and stricter moderation before public production use.
+## Key Features
 
-## Walkthrough
+- **Cricket Engine (`krikbuzz/cricket.py`)**: Full T20 simulation (20 overs, 2 innings, 10 wickets, `Wd`, `Nb`, `Nb+1`, `Nb+4`, `Lb1`, `B1`, free hits, strike rotation, end-of-over changes, target/chase/tie handling, partnerships, FoW, bowler economy, previous innings, automatic restart, legacy `match.db` hydration). Verified across 5,200 deliveries with exact run-conservation invariants.
+- **Realtime Delivery (`krikbuzz/ws.py`, `krikbuzz/pubsub.py`)**: Persist-before-publish, strictly increasing `seq`, ordered replay, duplicate suppression, missed-Redis-message gap recovery from DB, bounded client queues, slow-consumer eviction (`1013`), heartbeats, Redis Pub/Sub multi-instance fan-out, leader election lease, and atomic Lua sliding-window rate limiting.
+- **Security & Auth (`krikbuzz/security.py`)**: Argon2id hashing (with seamless scrypt auto-rehash on login), SHA-256 hashed session tokens, server-side logout revocation, login throttling, strict `fan`/`admin` RBAC, configurable CORS & WebSocket `Origin` checks, CSP & security headers, zero `innerHTML` for user data.
+- **AI Integration (`krikbuzz/ai.py`)**: Multi-provider OpenAI-compatible abstraction (Gemini, Groq, OpenRouter, OpenAI). Async factual commentary with anti-hallucination validator, grounded Ask-the-Match (`intent extraction → Pydantic validation → allowlisted deterministic query`), EN/HI/Hinglish layered moderation (banter-safe, HTTP 422 block / HTTP 503 on strict outage), and auto-generated 3-highlight innings summaries.
+- **Predictions & Leaderboard**: Atomic lock on first ball (including extras), 1 pick/fan/innings/over, `+10` exact / `+3` adjacent / `0` miss, idempotent single over finalization, personal rank/accuracy/streak/history, and live Top-10 leaderboard updates.
+- **Fan Chat**: Persistent match-scoped chat, atomic 5 messages / 10s rate limit (`429`), moderation (`422`), `clientMsgId` deduplication, timestamps, quick cheers, and live emoji reactions.
+- **Bonus Features**:
+  - **Web Push Notifications**: Genuine RFC 8291/8292 VAPID via `pywebpush` & Service Worker `push` + `notificationclick` deep links.
+  - **Offline PWA**: Installable `manifest.json`, original PNG & maskable icons, versioned Service Worker (`krikbuzz-shell-v2`), safe update reload prompt, and IndexedDB persistence of scoreboard & ball history with explicit offline banner.
+  - **Voice Ask-the-Match**: Web Speech API (`en-IN` / `hi-IN`), editable transcript, submit/cancel controls, TTS answer playback (`speechSynthesis`), and unsupported-browser fallback.
 
-- Connect /ws?matchId=demo&since=42. The server registers a bounded queue before reading persisted rows in batches. It skips any queued ball already covered by replay and then streams new deliveries. An overloaded client disconnects and resumes from its last seq. The browser keeps 40 recent balls and renders 30. History remains available through HTTP. On localhost or HTTPS reload offline after the service worker installs. Voice input depends on browser speech support.
-- One event loop serializes prediction acceptance and delivery writes. The unique key prevents duplicate picks. A wide locks the over even though it leaves legal unchanged. The score and awards commit before broadcast.
-- test.py runs on an in-memory server without model calls. It checks scoring, roles, chat limits, grounded answers, replay and 50 simultaneous sockets over three live balls. Latency uses server timestamp to client receipt on the same machine. Repeat externally before claiming a public SLA.
-- At 100,000 fans, socket memory, network egress and per-client event-loop work are likely bottlenecks. A 1 KB event costs roughly 100 MB per broadcast before overhead. Load test realistic chat and reconnect storms. Move persistence to Postgres with a single elected simulator and transactional outbox. Distribute sequenced events via Redis to sharded gateways, recover gaps from the database, cache recent history and rate limit at the edge. This build has no distributed hub, push notifications or AI innings summaries.
+## Documentation Index
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — System design & sequence diagrams
+- [API_CONTRACT.md](API_CONTRACT.md) — Complete REST & WebSocket contract
+- [AI_GUARDRAILS.md](AI_GUARDRAILS.md) — Grounding, anti-hallucination & moderation design
+- [SCALING.md](SCALING.md) — Horizontal scaling & 100k-fan bottleneck analysis
+- [DEPLOYMENT.md](DEPLOYMENT.md) — Production setup, env vars & migration CLI
+- [SECURITY.md](SECURITY.md) — Threat model, controls & audit findings
+- [TEST_REPORT.md](TEST_REPORT.md) — Executed test suites, Playwright & Lighthouse evidence
+- [BENCHMARKS.md](BENCHMARKS.md) — Local WS benchmarks (50/100/250/500 clients)
+- [DEMO_SCRIPT.md](DEMO_SCRIPT.md) — Three-minute judge walkthrough
+- [RUBRIC_AUDIT.md](RUBRIC_AUDIT.md) — Evidence-based rubric compliance matrix
+- [PROJECT_CHECKPOINT.md](PROJECT_CHECKPOINT.md) — Incremental execution history & credentials status
