@@ -21,15 +21,18 @@ ART.mkdir(parents=True, exist_ok=True)
 
 
 async def run_lighthouse(url: str, preset: str, out_json: Path) -> dict:
+    lh_tmp = ART / f".lh-tmp-{preset}"
+    lh_tmp.mkdir(parents=True, exist_ok=True)
     cmd = [
         "powershell",
         "-NoProfile",
         "-Command",
         (
+            f"$env:TEMP='{lh_tmp}'; $env:TMP='{lh_tmp}'; "
             f"lighthouse '{url}' --output=json --output-path='{out_json}' "
-            f"--quiet --chrome-flags='--headless --no-sandbox' "
+            f"--quiet --chrome-flags='--headless --no-sandbox --user-data-dir={lh_tmp}' "
             + ("--preset=desktop " if preset == "desktop" else "")
-            + "--only-categories=performance,accessibility,best-practices,seo"
+            + "'--only-categories=performance,accessibility,best-practices,seo'"
         ),
     ]
     proc = await asyncio.create_subprocess_exec(
