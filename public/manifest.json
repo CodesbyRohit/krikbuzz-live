@@ -1,0 +1,7 @@
+{
+  "name": "Krikbuzz Live",
+  "short_name": "Krikbuzz",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [{ "src": "/ground.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

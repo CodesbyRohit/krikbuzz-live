@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 280">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#073f33"/><stop offset="1" stop-color="#50a57a"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#073f33"/><stop offset=".65" stop-color="#073f33" stop-opacity="0"/></linearGradient>
+<pattern id="dots" width="11" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r="1.5" fill="#9cc7a0"/><circle cx="7" cy="8" r="1" fill="#fff"/></pattern>
+<g id="tower"><path d="M-6 135L0 0 6 135" fill="#092f28"/><rect x="-30" y="-16" width="60" height="32" fill="#ddff94"/><path stroke="#34755e" d="M-20-16v32m10 0v-32m10 0v32m10 0v-32m10 0v32M-30-6h60m0 11h-60"/></g></defs>
+<path fill="url(#sky)" d="M0 0H680V280H0z"/>
+<circle cx="510" cy="122" r="78" fill="#cafa85"/>
+<use href="#tower" transform="translate(336 84) rotate(-13)"/><use href="#tower" transform="translate(631 50) rotate(15)"/>
+<path fill="#0b3e35" d="M0 80Q380 225 680 94V280H0"/>
+<path fill="url(#dots)" d="M0 100Q380 245 680 114V245H0"/>
+<ellipse cx="473" cy="288" rx="328" ry="82" fill="#398361" stroke="#cafa85" stroke-width="4"/>
+<ellipse cx="473" cy="288" rx="217" ry="55" fill="#509b69"/><path fill="#c5bd82" d="M440 260h72l44 20H402"/>
+<path fill="url(#fade)" d="M0 0H680V280H0z"/></svg>

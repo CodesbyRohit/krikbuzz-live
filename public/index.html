@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Krikbuzz Live • Match centre</title>
+  <link rel="manifest" href="/manifest.json" /><meta
+    name="theme-color"
+    content="#073f33"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f3f5f1;
+      color: #122f29;
+      font: 15px system-ui;
+    }
+    main,
+    header {
+      max-width: 1050px;
+      margin: auto;
+      padding: 0 16px;
+    }
+    header,
+    .row,
+    form {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      height: 76px;
+    }
+    strong {
+      font: bold italic 26px Arial;
+      letter-spacing: -1.6px;
+    }
+    small,
+    p,
+    time {
+      color: #576f68;
+      font-size: 13px;
+    }
+    button,
+    input {
+      font: inherit;
+      padding: 11px 15px;
+      border-radius: 12px;
+      border: 1px solid #dce4df;
+      background: white;
+      color: inherit;
+      min-width: 0;
+    }
+    button {
+      font-weight: 650;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover,
+    button.selected {
+      background: #d6ff75;
+      color: #143b2e;
+    }
+    input {
+      flex: 1;
+      width: 100%;
+    }
+    .dark {
+      background: #073f33;
+      color: white;
+    }
+    .right {
+      margin-left: auto;
+    }
+    article,
+    section,
+    dialog {
+      background: white;
+      border: 1px solid #dfe6df;
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    article {
+      background: #073f33 url("/ground.svg") right bottom/auto 100% no-repeat;
+      color: white;
+      padding: 28px;
+      border: none;
+    }
+    article small {
+      color: #d6e9e1;
+    }
+    h1 {
+      font-size: clamp(40px, 7vw, 68px);
+      letter-spacing: -3px;
+      line-height: 1;
+      margin: 18px 0 12px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 14px;
+      letter-spacing: -0.5px;
+    }
+    #status {
+      color: #bbf776;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    #chips {
+      display: flex;
+      gap: 6px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      background: #ffffff22;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      width: 33px;
+      height: 33px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .feed {
+      padding: 16px 0;
+      border-top: 1px solid #edf0ed;
+    }
+    .feed .chip {
+      background: #eef3ef;
+      flex-shrink: 0;
+    }
+    .chip[data-v="4"],
+    .chip[data-v="6"] {
+      background: #c5fc70;
+      color: #153e2b;
+    }
+    .chip[data-v="W"] {
+      background: #ff9685;
+      color: #491c10;
+    }
+    time {
+      width: 43px;
+      flex-shrink: 0;
+    }
+    #options button {
+      flex: 1;
+    }
+    #messages {
+      max-height: 240px;
+      overflow: auto;
+      overflow-wrap: anywhere;
+    }
+    #messages div,
+    #leaders div {
+      padding: 8px 0;
+    }
+    #messages {
+      margin-bottom: 12px;
+    }
+    dialog {
+      margin: auto;
+      width: min(380px, 94%);
+    }
+    dialog::backdrop {
+      background: #06251dab;
+    }
+    dialog form {
+      display: grid;
+    }
+    #toast {
+      position: fixed;
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #132e26;
+      color: white;
+      border-radius: 12px;
+      padding: 12px;
+      z-index: 3;
+    }
+    #toast:empty {
+      display: none;
+    }
+    #feeds {
+      max-height: 780px;
+      overflow: auto;
+    }
+    #answer {
+      line-height: 1.6;
+    }
+    #brand {
+      transform: rotate(-16deg);
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      background: linear-gradient(
+        80deg,
+        #078762 43%,
+        white 44% 48%,
+        #078762 49% 53%,
+        white 54% 58%,
+        #078762 59%
+      );
+    }
+    @media (min-width: 780px) {
+      .layout {
+        display: grid;
+        grid-template-columns: 1.45fr 1fr;
+        gap: 18px;
+      }
+      aside {
+        grid-area: 1/2;
+      }
+      article {
+        padding: 36px;
+      }
+    }
+    @media (max-width: 779px) {
+      article {
+        padding: 18px;
+        background-position: 65% center;
+        background-image:
+          linear-gradient(90deg, #073f33 20%, transparent), url("/ground.svg");
+      }
+      section {
+        padding: 15px;
+      }
+      main,
+      header {
+        padding: 0 10px;
+      }
+      header {
+        height: 64px;
+      }
+      .layout {
+        display: flex;
+        flex-direction: column;
+      }
+      aside {
+        display: contents;
+      }
+      #talk {
+        order: 2;
+      }
+      #ranking {
+        order: 3;
+      }
+      #feeds {
+        max-height: 360px;
+      }
+      strong {
+        font-size: 22px;
+      }
+    }
+  </style>
+  <header>
+    <span id="brand"></span><strong>krikbuzz</strong><small>LIVE</small
+    ><button class="right dark" id="account">Sign in</button>
+  </header>
+  <main>
+    <article>
+      <div class="row">
+        <span id="status">Connecting…</span
+        ><small>T20 &nbsp; / &nbsp; DEMO</small>
+      </div>
+      <h1 id="score">IND v AUS</h1>
+      <div id="details">Loading scoreboard…</div>
+      <div id="chips"></div>
+    </article>
+    <div class="layout">
+      <aside>
+        <section>
+          <h2 id="prediction">Predict the next over</h2>
+          <div class="row" id="options"></div>
+          <p>Exact bucket +10 · Adjacent bucket +3</p>
+        </section>
+        <section>
+          <h2>Ask the match</h2>
+          <form id="ask">
+            <input
+              aria-label="Match question"
+              placeholder="Who is the top scorer?"
+              maxlength="300"
+            /><button type="button" id="voice" hidden>Speak</button
+            ><button class="dark">Ask</button>
+          </form>
+          <div id="answer" aria-live="polite"></div>
+        </section>
+        <section id="talk">
+          <h2>Fan chat</h2>
+          <div id="messages" role="log">Loading…</div>
+          <form id="chat">
+            <input
+              aria-label="Chat message"
+              placeholder="Join the conversation"
+              maxlength="300"
+              required
+            /><button class="dark">Send</button>
+          </form>
+        </section>
+        <section id="ranking">
+          <h2>Leaderboard</h2>
+          <div id="leaders">Loading…</div>
+        </section>
+      </aside>
+      <section>
+        <h2>Ball by ball</h2>
+        <div id="feeds">Waiting for a delivery…</div>
+      </section>
+    </div>
+  </main>
+  <dialog id="modal">
+    <h2 id="title">Sign in</h2>
+    <form id="login">
+      <input placeholder="Name" aria-label="Name" hidden maxlength="40" /><input
+        type="email"
+        placeholder="Email"
+        aria-label="Email"
+        required
+      /><input
+        type="password"
+        placeholder="Password"
+        aria-label="Password"
+        required
+        minlength="8"
+      />
+      <div id="error" role="alert"></div>
+      <button class="dark">Continue</button
+      ><button type="button" id="toggle">Create account</button
+      ><button type="button" onclick="this.closest('dialog').close()">
+        Cancel
+      </button>
+    </form>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <script src="/app.js"></script>
+</html>

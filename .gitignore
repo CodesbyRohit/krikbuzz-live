@@ -1,0 +1,4 @@
+.codex/
+*.db*
+__pycache__/
+.env
