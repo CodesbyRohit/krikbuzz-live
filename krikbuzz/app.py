@@ -369,7 +369,7 @@ def create_app(settings: Optional[Settings] = None) -> web.Application:
                 "role": cfg.process_role,
                 "db": {"backend": rt.db.backend, "ok": db_ok},
                 "redis": {"enabled": rt.bus.uses_redis, "ok": redis_ok},
-                "ai": {"configured": rt.ai.configured, "provider": cfg.llm_provider if rt.ai.configured else "fallback"},
+                "ai": rt.ai.status_info(),
                 "push": {"enabled": rt.push.enabled},
                 "simulatorLeader": rt.is_leader,
                 "activeWs": rt.ws_hub.active_count(),

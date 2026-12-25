@@ -2,6 +2,10 @@
 *.db*
 __pycache__/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 .pytest_cache/
 artifacts/.lh-tmp*/
 artifacts/lighthouse-desktop.json

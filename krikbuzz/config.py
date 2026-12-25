@@ -91,8 +91,13 @@ class Settings:
     llm_key: str = ""
     llm_url: str = ""
     llm_model: str = ""
-    llm_timeout_seconds: float = 4.5
+    llm_timeout_seconds: float = 6.0
     llm_max_retries: int = 2
+    llm_max_concurrency: int = 3
+    llm_circuit_failures: int = 4
+    llm_circuit_reset_seconds: float = 30.0
+    llm_cache_ttl_seconds: float = 120.0
+    ai_commentary_min_interval_seconds: float = 0.0
     strict_ai_moderation: bool = True
 
     # Web Push
@@ -127,12 +132,13 @@ def _resolve_llm() -> Tuple[str, str, str, str]:
     if provider == "disabled":
         return "disabled", "", "", ""
 
+    gemini_model = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
     candidates = [
         (
             "gemini",
             os.getenv("GEMINI_API_KEY", "").strip(),
             "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-            "gemini-2.0-flash",
+            gemini_model,
         ),
         (
             "groq",
@@ -217,8 +223,13 @@ def load_settings() -> Settings:
         llm_key=llm_key,
         llm_url=llm_url,
         llm_model=llm_model,
-        llm_timeout_seconds=_float_env("LLM_TIMEOUT_SECONDS", 4.5, 0.5, 30.0),
+        llm_timeout_seconds=_float_env("LLM_TIMEOUT_SECONDS", 6.0, 0.5, 30.0),
         llm_max_retries=_int_env("LLM_MAX_RETRIES", 2, 0, 5),
+        llm_max_concurrency=_int_env("LLM_MAX_CONCURRENCY", 3, 1, 20),
+        llm_circuit_failures=_int_env("LLM_CIRCUIT_FAILURES", 4, 1, 50),
+        llm_circuit_reset_seconds=_float_env("LLM_CIRCUIT_RESET_SECONDS", 30.0, 1.0, 600.0),
+        llm_cache_ttl_seconds=_float_env("LLM_CACHE_TTL_SECONDS", 120.0, 0.0, 3600.0),
+        ai_commentary_min_interval_seconds=_float_env("AI_COMMENTARY_MIN_INTERVAL_SECONDS", 0.0, 0.0, 120.0),
         strict_ai_moderation=_bool_env("STRICT_AI_MODERATION", True),
         vapid_public_key=os.getenv("VAPID_PUBLIC_KEY", "").strip(),
         vapid_private_key=os.getenv("VAPID_PRIVATE_KEY", "").strip(),

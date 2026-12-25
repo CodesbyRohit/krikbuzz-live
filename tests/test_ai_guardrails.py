@@ -212,3 +212,61 @@ async def test_mocked_llm_outage_returns_503_moderation_and_summary_has_3_highli
         assert len(summary["highlights"]) == 3
         valid_seqs = {int(x["seq"]) for x in inn_balls}
         assert all(h["seq"] in valid_seqs for h in summary["highlights"])
+
+
+@pytest.mark.asyncio
+async def test_circuit_breaker_cache_dedup_and_numeric_grounding():
+    from krikbuzz.ai import _verify_numbers_grounded
+
+    assert _verify_numbers_grounded("India 63/2 in 5.5 overs", {"runs": 63, "wickets": 2, "overs": "5.5"}) is True
+    assert _verify_numbers_grounded("India 999/2 in 5.5 overs", {"runs": 63, "wickets": 2, "overs": "5.5"}) is False
+
+    app = create_app(make_settings(llm_provider="gemini", llm_key="fake-key", llm_model="gemini-3.5-flash-lite", llm_circuit_failures=2))
+    rt = app["runtime"]
+    calls = 0
+
+    async def fake_quota(*_a, **_kw):
+        nonlocal calls
+        calls += 1
+        raise RuntimeError("429 RESOURCE_EXHAUSTED quota exceeded")
+
+    rt.ai._gemini_generate = fake_quota
+    # First call hits 429 quota -> circuit opens immediately (no blind retry storm!)
+    assert await rt.ai._chat_completion("sys", "hi") is None
+    assert rt.ai._breaker.state == "open"
+    assert calls == 1
+    # Second call rejected fast by open circuit (0 extra API calls!)
+    assert await rt.ai._chat_completion("sys", "hi") is None
+    assert calls == 1
+    assert rt.metrics.counters["ai_circuit_open_rejects"] == 1
+
+    # Reset breaker & verify commentary single-flight deduplication
+    rt.ai._breaker.record_success()
+    comm_calls = 0
+
+    async def fake_ok(sys_p, user_p, **_kw):
+        nonlocal comm_calls
+        comm_calls += 1
+        return "Arjun plays a dot ball off Starc with no run."
+
+    rt.ai._gemini_generate = fake_ok
+    b = {"matchId": "demo", "seq": 999, "batter": "Arjun", "bowler": "Starc", "event": 0, "runs": 0, "wickets": 0, "overs": "0.1"}
+    t1, s1 = await rt.ai.generate_commentary(b)
+    t2, s2 = await rt.ai.generate_commentary(b)
+    assert s1 == "ai" and comm_calls == 1
+    assert t2 == b.get("commentary", "") and comm_calls == 1
+
+    # Verify moderation cache avoids duplicate API calls for repeated benign text
+    mod_calls = 0
+
+    async def fake_mod(*_a, **_kw):
+        nonlocal mod_calls
+        mod_calls += 1
+        return json.dumps({"decision": "allow", "category": "none"})
+
+    rt.ai._gemini_generate = fake_mod
+    m1 = await rt.ai.moderate_message("Great bowling!")
+    m2 = await rt.ai.moderate_message("great bowling!")
+    assert m1.decision == "allow" and m2.decision == "allow" and mod_calls == 1
+    assert rt.metrics.counters["ai_cache_hits"] >= 1
+

@@ -7,6 +7,7 @@ import os
 import time
 
 os.environ["DB"] = ":memory:"
+os.environ["LLM_PROVIDER"] = "disabled"
 os.environ.pop("LLM_KEY", None)
 os.environ.pop("GEMINI_API_KEY", None)
 os.environ.pop("GROQ_API_KEY", None)

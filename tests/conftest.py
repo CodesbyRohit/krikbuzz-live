@@ -212,6 +212,8 @@ def make_settings(**overrides: Any) -> Settings:
         sim_interval_seconds=2.3,
         env="test",
         instance_id="test-1",
+        llm_provider="disabled",
+        llm_key="",
     )
     defaults.update(overrides)
     return Settings(**defaults)
