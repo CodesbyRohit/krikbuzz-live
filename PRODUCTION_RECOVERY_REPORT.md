@@ -17,28 +17,27 @@ Probed `https://krikbuzz-live-blond-nine.vercel.app/` directly on `2026-12-25`:
 2. Vercel Python Serverless Functions require **WSGI/ASGI** or `BaseHTTPRequestHandler` — **`aiohttp.web.Application` is neither**, causing immediate crash (`FUNCTION_INVOCATION_FAILED`).
 3. Fundamentally, **Vercel Serverless Functions cannot run persistent WebSockets (`/ws`), a continuous 2.3s background simulator, or writable local SQLite WAL storage**.
 
-## 2. Target Production Architecture
+## 2. Single-URL Production Architecture (Competition Primary)
+
+Because judges evaluate **all 10 mandatory API and WebSocket contracts against one single public base URL**, deploy the **entire application** (frontend `public/` + `aiohttp` REST API + persistent `/ws` + continuous 2.3s simulator) inside **one always-on Docker container** (Render / Fly.io / Railway). Preserving the Vercel URL is optional.
 
 ```mermaid
 flowchart LR
     Judges["Judges / Fans"]
-    Vercel["Vercel CDN (Frontend)\nhttps://krikbuzz-live-blond-nine.vercel.app"]
-    Backend["Always-On Docker Backend\n(Render / Fly.io / Railway)\nServes /, /api/*, AND /ws"]
+    Host["Single Always-On Docker Host\n(Render / Fly.io / Railway)\nONE base URL serves /, /api/*, AND /ws"]
     PG[("PostgreSQL\n(DATABASE_URL)")]
     Redis[("Redis\n(REDIS_URL, optional single-node)")]
     Gemini["Gemini API\n(gemini-3.5-flash-lite)"]
 
-    Judges -->|"Static UI"| Vercel
-    Vercel -->|"Configured API_BASE / WS_BASE"| Backend
-    Judges -->|"Single base URL: /, /api/health, /api/matches, /ws"| Backend
-    Backend <--> PG
-    Backend <--> Redis
-    Backend -.->|"Server-side secret only"| Gemini
+    Judges -->|"HTTPS + WSS (single origin)"| Host
+    Host <--> PG
+    Host <--> Redis
+    Host -.->|"Server-side secret only"| Gemini
 ```
 
-> **Important Submission Note**: Vercel HTTP rewrites **cannot upgrade persistent WebSockets** (`Upgrade: websocket`). Once the always-on Docker backend is deployed:
-> - **Vercel (`krikbuzz-live-blond-nine.vercel.app`)** serves the fast CDN frontend and connects cleanly to `BACKEND_URL` via `API_BASE`/`WS_BASE` with strict CORS & WS `Origin` allowlisting.
-> - **The always-on Docker backend URL itself** serves **`/`, `/api/health`, `/api/matches`, and `/ws` through ONE single base URL** — submit that URL to judges if the evaluator probes `/api/health`, `/api/matches`, and `/ws` against one single base URL!
+- **Continuous simulator guarantee**: `SIM_AUTOSTART=true`, `SIM_INTERVAL_SECONDS=2.3`, `PROCESS_ROLE=all`. The simulator is **never disabled** to conserve Gemini quota — if Gemini hits `429 RESOURCE_EXHAUSTED`, the circuit breaker opens cleanly and deliveries continue on schedule with deterministic factual fallback commentary.
+- **Vercel optional**: [vercel.json](vercel.json) + [.vercelignore](.vercelignore) remain in place so the existing Vercel frontend stops throwing HTTP 500s if pointed at `BACKEND_URL`, though the **single always-on container URL** is the recommended URL to submit to judges.
+- **Free-tier sleep caveat**: Render Free Web Services sleep after ~15 min inactivity (pausing the simulator until woken); keep an always-on tier (Fly.io `min_machines_running = 1` / `auto_stop_machines = "off"`, Railway, or Render Starter) if continuous 24/7 uptime without cold starts is required.
 
 ## 3. Code & Config Fixes Completed (Local, Zero Paid Resources Purchased)
 
